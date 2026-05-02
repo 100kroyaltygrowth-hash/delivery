@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delivery Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0c0f;
+  --surface: #13151a;
+  --surface2: #1a1d24;
+  --surface3: #20242e;
+  --border: #262a35;
+  --border2: #2f3444;
+  --accent: #b8f033;
+  --accent-dim: rgba(184,240,51,0.1);
+  --accent-mid: rgba(184,240,51,0.2);
+  --accent-glow: rgba(184,240,51,0.06);
+  --red: #ff5a5a;
+  --red-dim: rgba(255,90,90,0.1);
+  --red-mid: rgba(255,90,90,0.2);
+  --amber: #ffb830;
+  --amber-dim: rgba(255,184,48,0.1);
+  --blue: #5b9cf6;
+  --blue-dim: rgba(91,156,246,0.1);
+  --text: #dde1ec;
+  --text2: #9aa0b4;
+  --muted: #5a6077;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --t: 0.16s cubic-bezier(0.4,0,0.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:13px;min-height:100vh;overflow-x:hidden}
+::selection{background:var(--accent-mid);color:#0b0c0f}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── UTILITIES ── */
+.hidden{display:none!important}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:500;font-family:var(--font-mono)}
+.tag-green{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(184,240,51,0.25)}
+.tag-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,90,90,0.25)}
+.tag-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,184,48,0.25)}
+.tag-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(91,156,246,0.25)}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot-green{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.dot-red{background:var(--red);box-shadow:0 0 6px var(--red)}
+
+/* ── LOGIN ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:var(--bg);position:relative;overflow:hidden}
+#login-screen::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,51,0.04) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:44px 40px;width:100%;max-width:420px;position:relative;z-index:1}
+.login-wordmark{font-family:var(--font-head);font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:28px;display:flex;align-items:center;gap:8px}
+.login-wordmark::before{content:'';width:20px;height:2px;background:var(--accent)}
+.login-title{font-family:var(--font-head);font-size:28px;font-weight:800;letter-spacing:-0.5px;margin-bottom:6px;line-height:1.1}
+.login-title span{color:var(--accent)}
+.login-sub{color:var(--text2);font-size:12px;margin-bottom:36px;line-height:1.5}
+.field-group{margin-bottom:18px}
+.field-label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);margin-bottom:7px;font-weight:500}
+.field-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;color:var(--text);font-family:var(--font-mono);font-size:13px;outline:none;transition:border-color var(--t),box-shadow var(--t)}
+.field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.field-input::placeholder{color:var(--muted)}
+select.field-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6077' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:var(--radius);font-family:var(--font-mono);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all var(--t);white-space:nowrap}
+.btn-primary{background:var(--accent);color:#0b0c0f;font-family:var(--font-head);font-size:14px;font-weight:700;padding:12px 20px;width:100%}
+.btn-primary:hover{opacity:0.88;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--border2);color:var(--text)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,90,90,0.25)}
+.btn-danger:hover{background:var(--red-mid)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-accent-outline{background:transparent;color:var(--accent);border:1px solid rgba(184,240,51,0.35)}
+.btn-accent-outline:hover{background:var(--accent-dim)}
+.btn-sm{padding:7px 12px;font-size:11px}
+.btn-icon{width:32px;height:32px;padding:0;border-radius:6px}
+.login-error{background:var(--red-dim);border:1px solid rgba(255,90,90,0.3);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--red);margin-top:14px}
+
+/* ── APP SHELL ── */
+#app{display:none;min-height:100vh;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;gap:16px}
+.topbar-left{display:flex;align-items:center;gap:16px;min-width:0}
+.topbar-brand{font-family:var(--font-head);font-size:16px;font-weight:800;letter-spacing:-0.3px;white-space:nowrap;flex-shrink:0}
+.topbar-brand span{color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.location-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 8px;font-size:12px;cursor:pointer;transition:border-color var(--t)}
+.location-pill:hover{border-color:var(--border2)}
+.location-pill .dot{flex-shrink:0}
+.logout-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:6px 12px;color:var(--muted);font-family:var(--font-mono);font-size:11px;cursor:pointer;transition:all var(--t)}
+.logout-btn:hover{border-color:var(--border2);color:var(--text2)}
+
+/* ── NAV TABS ── */
+.nav-tabs{display:flex;align-items:center;gap:2px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-tab{display:flex;align-items:center;gap:6px;padding:12px 14px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all var(--t);white-space:nowrap;font-family:var(--font-mono);background:none;border-top:none;border-left:none;border-right:none}
+.nav-tab:hover{color:var(--text2)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-tab svg{flex-shrink:0}
+
+/* ── MAIN CONTENT ── */
+.main{flex:1;padding:28px 24px;max-width:1100px;margin:0 auto;width:100%}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.section-title{font-family:var(--font-head);font-size:18px;font-weight:700;letter-spacing:-0.3px}
+.section-sub{color:var(--text2);font-size:12px;margin-top:3px}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.card-title{font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card-sub{color:var(--text2);font-size:11px;margin-bottom:18px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+
+/* ── TOGGLE ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-info{flex:1;min-width:0;margin-right:16px}
+.toggle-label{font-size:13px;font-weight:500;margin-bottom:2px}
+.toggle-desc{font-size:11px;color:var(--text2);line-height:1.4}
+.toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:var(--surface3);border:1px solid var(--border2);border-radius:11px;cursor:pointer;transition:all var(--t)}
+.toggle-slider::after{content:'';position:absolute;width:16px;height:16px;background:var(--muted);border-radius:50%;left:2px;top:2px;transition:all var(--t)}
+.toggle input:checked+.toggle-slider{background:var(--accent-dim);border-color:var(--accent)}
+.toggle input:checked+.toggle-slider::after{background:var(--accent);transform:translateX(18px);box-shadow:0 0 8px rgba(184,240,51,0.4)}
+
+/* ── KILL SWITCH ── */
+.kill-switch-card{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:24px}
+.kill-switch-card.active{border-color:rgba(255,90,90,0.4);background:rgba(255,90,90,0.03)}
+.kill-switch-card.inactive{border-color:rgba(184,240,51,0.3);background:rgba(184,240,51,0.02)}
+.kill-switch-inner{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;gap:16px;flex-wrap:wrap}
+.kill-switch-info{display:flex;align-items:center;gap:14px}
+.kill-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+.kill-icon.on{background:var(--accent-dim)}
+.kill-icon.off{background:var(--red-dim)}
+.kill-label{font-family:var(--font-head);font-size:15px;font-weight:700}
+.kill-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.kill-btn{padding:10px 20px;border-radius:8px;font-family:var(--font-head);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all var(--t)}
+.kill-btn.pause{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,90,90,0.3)}
+.kill-btn.pause:hover{background:var(--red-mid)}
+.kill-btn.resume{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(184,240,51,0.3)}
+.kill-btn.resume:hover{background:var(--accent-mid)}
+
+/* ── ZONE MODE ── */
+.zone-toggle{display:flex;gap:8px;margin-bottom:20px}
+.zone-opt{flex:1;padding:12px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;transition:all var(--t);text-align:center}
+.zone-opt:hover{border-color:var(--border2)}
+.zone-opt.selected{border-color:var(--accent);background:var(--accent-dim)}
+.zone-opt-label{font-family:var(--font-head);font-size:13px;font-weight:700;margin-bottom:3px}
+.zone-opt-sub{font-size:11px;color:var(--text2)}
+.zone-opt.selected .zone-opt-sub{color:rgba(184,240,51,0.7)}
+
+/* ── HOURS GRID ── */
+.hours-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.day-row{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+.day-name{font-family:var(--font-head);font-size:12px;font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text2)}
+.time-inputs{display:flex;align-items:center;gap:6px}
+.time-inputs .field-input{padding:8px 10px;font-size:12px}
+.time-sep{color:var(--muted);font-size:11px;flex-shrink:0}
+.day-closed{display:flex;align-items:center;gap:6px;margin-top:8px}
+.day-closed label{font-size:11px;color:var(--muted);cursor:pointer}
+
+/* ── TIME SLOTS ── */
+.slots-list{display:flex;flex-direction:column;gap:8px}
+.slot-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px}
+.slot-time{font-family:var(--font-head);font-size:14px;font-weight:700;min-width:60px}
+.slot-cap{color:var(--text2);font-size:12px;flex:1}
+.slot-cap input{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--text);font-family:var(--font-mono);font-size:12px;width:70px;outline:none;transition:border-color var(--t)}
+.slot-cap input:focus{border-color:var(--accent)}
+.add-slot-row{display:flex;gap:8px;margin-top:12px}
+.add-slot-row .field-input{flex:1;padding:9px 12px}
+
+/* ── WORKPLACE LIST ── */
+.workplace-list{display:flex;flex-direction:column;gap:8px}
+.workplace-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.workplace-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.workplace-name{font-family:var(--font-head);font-size:14px;font-weight:700}
+.workplace-addr{font-size:12px;color:var(--text2);margin-bottom:6px}
+.workplace-notes{font-size:12px;color:var(--amber);background:var(--amber-dim);padding:6px 10px;border-radius:5px;border-left:2px solid var(--amber)}
+.workplace-actions{display:flex;gap:6px;flex-shrink:0}
+
+/* ── LOCATION LIST ── */
+.location-list{display:flex;flex-direction:column;gap:10px}
+.location-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:all var(--t)}
+.location-card:hover{border-color:var(--border2);background:var(--surface2)}
+.location-card.selected{border-color:var(--accent);background:var(--accent-glow)}
+.location-card-info{flex:1;min-width:0}
+.location-card-name{font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:4px}
+.location-card-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.location-card-actions{display:flex;gap:8px;flex-shrink:0}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity var(--t)}
+.modal-overlay.open{opacity:1}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;transform:translateY(20px);transition:transform var(--t);padding:28px}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.modal-title{font-family:var(--font-head);font-size:18px;font-weight:800;letter-spacing:-0.3px}
+.modal-close{background:var(--surface2);border:1px solid var(--border);border-radius:6px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all var(--t);flex-shrink:0;font-size:16px}
+.modal-close:hover{color:var(--text);border-color:var(--border2)}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:13px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateX(20px);transition:all 0.3s;pointer-events:auto;max-width:320px}
+.toast-item.show{opacity:1;transform:translateX(0)}
+.toast-item.success{border-left:3px solid var(--accent);color:var(--text)}
+.toast-item.error{border-left:3px solid var(--red)}
+
+/* ── SEED JSON ── */
+.seed-block{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:11px;line-height:1.6;overflow:auto;max-height:400px;white-space:pre;color:var(--text2);position:relative}
+.seed-copy{position:absolute;top:10px;right:10px}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:48px 24px;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:12px}
+.empty-title{font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.empty-sub{font-size:12px;line-height:1.5}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .main{padding:20px 16px}
+  .topbar{padding:0 16px}
+  .nav-tabs{padding:0 16px}
+  .login-card{padding:32px 24px}
+  .modal{padding:20px}
+  .kill-switch-inner{flex-direction:column;align-items:flex-start}
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.animate-in{animation:fadeIn 0.25s ease forwards}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     CONFIG BLOCK — SWAP THESE VALUES BEFORE DEPLOY
+     ══════════════════════════════════════════════ -->
+<script>
+const CONFIG = {
+  // ── Branding ──────────────────────────────────
+  orgName: "Nutrition Network",
+  orgLogoUrl: "", // optional URL to logo image; leave blank for text
+
+  // ── Firebase ─────────────────────────────────
+  // Get from: Firebase Console > Project Settings > Your Apps
+  firebase: {
+    apiKey:            "AIzaSyCocpgYDIzjrpnSvEHDSxMXehOiInA1x-I,
+    authDomain:        "deliver-35b4a.firebaseapp.com",
+    databaseURL:       "https://deliver-35b4a-default-rtdb.firebaseio.com",
+    projectId:         "deliver-35b4a",
+    storageBucket:     "deliver-35b4a.firebasestorage.app",
+    messagingSenderId: "644564232927",
+    appId:             "1:644564232927:web:ea1f724186aa1572d7d76a",
+  },
+
+  // ── GoHighLevel ───────────────────────────────
+  // Get from: GHL > Settings > API Keys > Location API Key
+  ghlApiKey: "zv9zu31mloYWF1aTOik3",
+
+  // ── Auth ──────────────────────────────────────
+  // Master passcode — has access to all locations + can add/delete locations
+  masterPasscode: "admin1234",
+
+  // ── App URLs (for linking between pages) ──────
+  customerPageUrl: "https://your-customer-page.netlify.app",
+};
+// ── END CONFIG ────────────────────────────────────────────────────
+</script>
+
+<!-- ══════════════════ LOGIN SCREEN ══════════════════ -->
+<div id="login-screen">
+  <div class="login-card animate-in">
+    <div class="login-wordmark" id="login-org-name">Admin Portal</div>
+    <div class="login-title">Delivery<br><span>Dashboard</span></div>
+    <div class="login-sub">Enter your access code to manage delivery settings</div>
+
+    <div class="field-group">
+      <label class="field-label">Bar (optional — leave blank for master access)</label>
+      <select class="field-input" id="login-location-select">
+        <option value="">— Master Access —</option>
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Access Code</label>
+      <input type="password" class="field-input" id="login-passcode" placeholder="Enter passcode" autocomplete="off">
+    </div>
+
+    <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+    <div class="login-error hidden" id="login-error">Incorrect access code. Please try again.</div>
+  </div>
+</div>
+
+<!-- ══════════════════ MAIN APP ══════════════════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-brand" id="topbar-brand">NN <span>Admin</span></div>
+      <div class="location-pill" id="active-location-pill" onclick="showLocationSwitcher()">
+        <span class="dot dot-green"></span>
+        <span id="active-location-name">All Bars</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="logout-btn" onclick="handleLogout()">Log out</button>
+    </div>
+  </div>
+
+  <!-- NAV TABS -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('overview')" data-tab="overview">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
+      Overview
+    </button>
+    <button class="nav-tab" onclick="switchTab('zones')" data-tab="zones">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/><line x1="7" y1="1.5" x2="7" y2="4.5" stroke="currentColor" stroke-width="1.3"/><line x1="7" y1="9.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="1.3"/></svg>
+      Zones
+    </button>
+    <button class="nav-tab" onclick="switchTab('hours')" data-tab="hours">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><polyline points="7,3.5 7,7 9.5,8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Hours & Slots
+    </button>
+    <button class="nav-tab" onclick="switchTab('workplaces')" data-tab="workplaces">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="5" width="10" height="8" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5V3.5a2.5 2.5 0 015 0V5" stroke="currentColor" stroke-width="1.3"/></svg>
+      Workplaces
+    </button>
+    <button class="nav-tab" onclick="switchTab('locations')" data-tab="locations" id="tab-locations">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5C5 1.5 3 3.2 3 5.5c0 3 4 7 4 7s4-4 4-6.5C11 3.2 9 1.5 7 1.5z" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="5.5" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+      Locations
+    </button>
+    <button class="nav-tab" onclick="switchTab('setup')" data-tab="setup">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.5 2.5l1.1 1.1M10.4 10.4l1.1 1.1M11.5 2.5l-1.1 1.1M3.6 10.4l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Setup
+    </button>
+  </div>
+
+  <!-- TAB CONTENT -->
+  <div class="main">
+
+    <!-- ── OVERVIEW TAB ── -->
+    <div id="tab-overview" class="tab-pane animate-in">
+      <div id="kill-switch-container"></div>
+
+      <div class="card-grid" id="overview-stats"></div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Active Locations</div>
+          <div class="section-sub">Click a location to jump to its settings</div>
+        </div>
+      </div>
+      <div id="overview-locations-list" class="location-list"></div>
+    </div>
+
+    <!-- ── ZONES TAB ── -->
+    <div id="tab-zones" class="tab-pane hidden animate-in">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Delivery Zone</div>
+          <div class="section-sub" id="zones-location-label">Configure delivery zone for selected bar</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveZones()">Save Zones</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Zone Mode</div>
+        <div class="card-sub">Choose how delivery availability is determined</div>
+        <div class="zone-toggle">
+          <div class="zone-opt selected" id="zone-opt-workplace" onclick="setZoneMode('workplace')">
+            <div class="zone-opt-label">🏢 Workplace List</div>
+            <div class="zone-opt-sub">Customers select from approved organizations</div>
+          </div>
+          <div class="zone-opt" id="zone-opt-radius" onclick="setZoneMode('radius')">
+            <div class="zone-opt-label">📍 Radius</div>
+            <div class="zone-opt-sub">Customers enter any address within range</div>
+          </div>
+        </div>
+
+        <div id="radius-settings" class="hidden">
+          <div class="field-group">
+            <label class="field-label">Delivery Radius (miles)</label>
+            <input type="number" class="field-input" id="radius-miles" placeholder="5" min="0.5" max="50" step="0.5" style="max-width:160px">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div class="toggle-label">Delivery Fee</div>
+            <div class="toggle-desc">Charge customers a delivery fee at checkout</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="fee-enabled" onchange="toggleFeeInput()"><span class="toggle-slider"></span></label>
+        </div>
+        <div id="fee-input-row" class="hidden" style="padding:14px 0 0">
+          <div class="field-group" style="margin-bottom:0">
+            <label class="field-label">Fee Amount ($)</label>
+            <input type="number" class="field-input" id="fee-amount" placeholder="3.50" min="0" step="0.25" style="max-width:160px">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HOURS & SLOTS TAB ── -->
+    <div id="tab-hours" class="tab-pane hidden animate-in">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Hours & Time Slots</div>
+          <div class="section-sub" id="hours-location-label">Set delivery hours and capacity per slot</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveHours()">Save Hours</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Delivery Hours</div>
+        <div class="card-sub">Set open/close times per day. Uncheck to mark day as closed.</div>
+        <div class="hours-grid" id="hours-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header" style="margin-bottom:14px">
+          <div>
+            <div class="card-title" style="margin-bottom:0">Time Slots</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:3px">Specific pickup windows within delivery hours</div>
+          </div>
+          <button class="btn btn-accent-outline btn-sm" onclick="openAddSlotModal()">+ Add Slot</button>
+        </div>
+        <div id="slots-list" class="slots-list"></div>
+      </div>
+    </div>
+
+    <!-- ── WORKPLACES TAB ── */
+    <div id="tab-workplaces" class="tab-pane hidden animate-in">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Approved Workplaces</div>
+          <div class="section-sub" id="workplaces-location-label">Organizations this bar delivers to</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddWorkplaceModal()">+ Add Workplace</button>
+      </div>
+      <div id="workplace-list" class="workplace-list"></div>
+    </div>
+
+    <!-- ── LOCATIONS TAB ── -->
+    <div id="tab-locations-pane" class="tab-pane hidden animate-in">
+      <div class="section-header">
+        <div>
+          <div class="section-title">All Bars</div>
+          <div class="section-sub">Add and manage your Protein &amp; Energy Bars</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddLocationModal()">+ Add Bar</button>
+      </div>
+      <div id="all-locations-list" class="location-list"></div>
+    </div>
+
+    <!-- ── SETUP TAB ── -->
+    <div id="tab-setup" class="tab-pane hidden animate-in">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Setup Guide</div>
+          <div class="section-sub">Configuration instructions for new deployments</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🔧 Setup Guide</div>
+        <div class="card-sub">Follow these steps exactly — takes about 10 minutes start to finish</div>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">1</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Create a Firebase project</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">Go to <strong style='color:var(--text)'>console.firebase.google.com</strong><br>Click <strong style='color:var(--text)'>Add project</strong> → name it anything (e.g. <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>nutrition-delivery</code>)<br>Disable Google Analytics → click <strong style='color:var(--text)'>Create project</strong></div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">2</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Enable Realtime Database</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">In the left sidebar: <strong style='color:var(--text)'>Build → Realtime Database → Create Database</strong><br>Choose region: <strong style='color:var(--text)'>United States</strong><br>Security rules: select <strong style='color:var(--text)'>Start in test mode</strong> → click Enable</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">3</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Get your Firebase config</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">Click the <strong style='color:var(--text)'>gear icon</strong> next to Project Overview → <strong style='color:var(--text)'>Project settings</strong><br>Scroll to <strong style='color:var(--text)'>Your apps</strong> → click the <strong style='color:var(--text)'>&lt;/&gt; web icon</strong> → name it anything → Register app<br>You'll see a <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>firebaseConfig</code> block — copy all 7 values (apiKey, authDomain, databaseURL, projectId, storageBucket, messagingSenderId, appId)</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">4</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Get your GHL Location API Key</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">In GoHighLevel: <strong style='color:var(--text)'>Settings → API Keys</strong><br>Copy your <strong style='color:var(--text)'>Location API Key</strong> (not the Agency key)</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">5</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Paste everything into the CONFIG block</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">Open <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>delivery-admin.html</code> in any text editor (Notepad, TextEdit, VS Code)<br>Find the block near the top that starts with <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>const CONFIG = {</code><br>Replace all 7 Firebase values, paste your GHL API key, and set a real <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>masterPasscode</code><br>Save the file</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">6</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Import seed data into Firebase</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">In this dashboard: go to the <strong style='color:var(--text)'>Setup tab → click Copy JSON</strong><br>Paste into a blank file, save it as <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>seed.json</code><br>In Firebase Console → Realtime Database → click the <strong style='color:var(--text)'>⋮ three-dot menu</strong> (top right of the data panel)<br>Click <strong style='color:var(--text)'>Import JSON</strong> → upload your seed.json file → click Import<br>You should see <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>locations</code>, <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>orders</code>, and <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>groupOrders</code> appear</div></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">7</div>
+            <div style="flex:1"><div style="font-weight:600;margin-bottom:4px;font-size:13px">Deploy to Netlify</div><div style="color:var(--text2);font-size:12px;margin-top:3px;line-height:1.7">Go to <strong style='color:var(--text)'>netlify.com</strong> → sign in → click <strong style='color:var(--text)'>Add new site → Deploy manually</strong><br>Drag your <code style='background:var(--surface3);padding:1px 5px;border-radius:3px'>delivery-admin.html</code> file into the drop zone<br>Netlify gives you a live URL instantly — no build step needed<br>Log in with your master passcode and add your first bar</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header" style="margin-bottom:12px">
+          <div>
+            <div class="card-title" style="margin-bottom:0">Firebase Seed JSON</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:3px">Import this to initialize your database structure</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="copySeedJson()">Copy JSON</button>
+        </div>
+        <pre class="seed-block" id="seed-json-block"></pre>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══════════════════ MODALS ══════════════════ -->
+
+<!-- Add/Edit Bar -->
+<div class="modal-overlay hidden" id="modal-location">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-location-title">Add Bar</div>
+      <button class="modal-close" onclick="closeModal('modal-location')">✕</button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Bar Name</label>
+      <input type="text" class="field-input" id="loc-name" placeholder="e.g. Downtown Blend">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Bar ID (no spaces, lowercase)</label>
+      <input type="text" class="field-input" id="loc-id" placeholder="e.g. downtown-blend">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Address</label>
+      <input type="text" class="field-input" id="loc-address" placeholder="123 Main St, City, ST">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Bar Passcode</label>
+      <input type="text" class="field-input" id="loc-passcode" placeholder="4-8 digit code" autocomplete="off">
+    </div>
+    <div class="field-group">
+      <label class="field-label">GHL Sub-Location ID (optional)</label>
+      <input type="text" class="field-input" id="loc-ghl-id" placeholder="GHL location/sub-account ID">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-location')">Cancel</button>
+      <button class="btn btn-primary" style="width:auto" onclick="saveLocation()">Save Bar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Workplace -->
+<div class="modal-overlay hidden" id="modal-workplace">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-workplace-title">Add Workplace</div>
+      <button class="modal-close" onclick="closeModal('modal-workplace')">✕</button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Organization / Workplace Name</label>
+      <input type="text" class="field-input" id="wp-name" placeholder="e.g. City Hall">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Address</label>
+      <input type="text" class="field-input" id="wp-address" placeholder="Full delivery address">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Driver Notes (optional)</label>
+      <input type="text" class="field-input" id="wp-notes" placeholder="e.g. Use side entrance, ask for Sarah">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Contact Name (optional)</label>
+      <input type="text" class="field-input" id="wp-contact" placeholder="Workplace contact person">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-workplace')">Cancel</button>
+      <button class="btn btn-primary" style="width:auto" onclick="saveWorkplace()">Save Workplace</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Time Slot -->
+<div class="modal-overlay hidden" id="modal-slot">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Time Slot</div>
+      <button class="modal-close" onclick="closeModal('modal-slot')">✕</button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Slot Time</label>
+      <input type="time" class="field-input" id="slot-time" style="max-width:200px">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Max Orders (capacity)</label>
+      <input type="number" class="field-input" id="slot-capacity" placeholder="10" min="1" max="100" style="max-width:200px">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-slot')">Cancel</button>
+      <button class="btn btn-primary" style="width:auto" onclick="saveSlot()">Add Slot</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bar Switcher -->
+<div class="modal-overlay hidden" id="modal-switcher">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">Switch Bar</div>
+      <button class="modal-close" onclick="closeModal('modal-switcher')">✕</button>
+    </div>
+    <div id="switcher-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast"></div>
+
+<!-- ══════════════════ FIREBASE + APP LOGIC ══════════════════ -->
+<script>
+// ── Init Firebase ──
+let db = null;
+try {
+  firebase.initializeApp(CONFIG.firebase);
+  db = firebase.database();
+} catch(e) {
+  console.warn('Firebase init failed — check your CONFIG block:', e.message);
+}
+
+// ── Compat wrappers ──
+function dbRef(path){ return db ? db.ref(path) : null; }
+async function get(r){ if(!r) return { val: ()=>null }; return r.get(); }
+async function set(r,val){ if(!r) return; return r.set(val); }
+async function update(r,val){ if(!r) return; return r.update(val); }
+async function remove(r){ if(!r) return; return r.remove(); }
+function onValue(r,cb){ if(!r) return; r.on('value',cb); }
+
+// ── App State ──
+let appState = {
+  isMaster: false,
+  currentLocationId: null,
+  currentLocationName: "All Bars",
+  locations: {},
+  editingWorkplaceId: null,
+  editingLocationId: null,
+};
+
+// ── HELPERS ──
+function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+function fmtTime(t){ if(!t) return ''; const [h,m]=t.split(':'); const hr=parseInt(h); return `${hr>12?hr-12:hr||12}:${m} ${hr>=12?'PM':'AM'}`; }
+
+function toast(msg, type='success'){
+  const el = document.createElement('div');
+  el.className = `toast-item ${type}`;
+  el.textContent = (type==='success'?'✓ ':'✕ ') + msg;
+  document.getElementById('toast').appendChild(el);
+  requestAnimationFrame(()=>{ el.classList.add('show'); });
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+function showModal(id){
+  const m = document.getElementById(id);
+  m.classList.remove('hidden');
+  requestAnimationFrame(()=>m.classList.add('open'));
+}
+
+window.closeModal = function(id){
+  const m = document.getElementById(id);
+  m.classList.remove('open');
+  setTimeout(()=>m.classList.add('hidden'),200);
+}
+
+// ── LOGIN LOGIC ──
+async function loadLocationsForLogin(){
+  try {
+    const snap = await get(dbRef('locations'));
+    const locs = snap.val() || {};
+    const sel = document.getElementById('login-location-select');
+    sel.innerHTML = '<option value="">— Master Access —</option>';
+    Object.entries(locs).forEach(([id,loc])=>{
+      const opt = document.createElement('option');
+      opt.value = id; opt.textContent = loc.name;
+      sel.appendChild(opt);
+    });
+    appState.locations = locs;
+  } catch(e){ console.log('No locations yet'); }
+}
+
+window.handleLogin = async function(){
+  const locId = document.getElementById('login-location-select').value;
+  const code = document.getElementById('login-passcode').value.trim();
+  const err = document.getElementById('login-error');
+  err.classList.add('hidden');
+
+  // Master passcode always works — even without Firebase connected
+  if(!locId){
+    if(code === CONFIG.masterPasscode){
+      appState.isMaster = true;
+      appState.currentLocationId = null;
+      appState.currentLocationName = 'All Bars';
+      enterApp();
+    } else {
+      err.classList.remove('hidden');
+    }
+  } else {
+    const loc = appState.locations[locId];
+    if(loc && code === loc.passcode){
+      appState.isMaster = false;
+      appState.currentLocationId = locId;
+      appState.currentLocationName = loc.name;
+      enterApp();
+    } else {
+      err.classList.remove('hidden');
+    }
+  }
+}
+
+function enterApp(){
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').style.flexDirection = 'column';
+
+  // Branding
+  const brand = CONFIG.orgLogoUrl
+    ? `<img src="${CONFIG.orgLogoUrl}" style="height:28px">`
+    : `${CONFIG.orgName.split(' ').map(w=>w[0]).join('')} <span>Admin</span>`;
+  document.getElementById('topbar-brand').innerHTML = brand;
+  document.getElementById('login-org-name').textContent = CONFIG.orgName + ' — Admin';
+
+  // Location pill
+  document.getElementById('active-location-name').textContent = appState.currentLocationName;
+
+  // Hide locations tab for non-master
+  if(!appState.isMaster){
+    document.getElementById('tab-locations').style.display = 'none';
+  }
+
+  loadAllData();
+  watchDeliveryEnabled();
+}
+
+window.handleLogout = function(){
+  appState = { isMaster:false, currentLocationId:null, currentLocationName:'All Locations', locations:{}, editingWorkplaceId:null, editingLocationId:null };
+  document.getElementById('login-screen').style.display = '';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-passcode').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+}
+
+// ── LOAD ALL DATA ──
+async function loadAllData(){
+  const snap = await get(dbRef('locations'));
+  appState.locations = snap.val() || {};
+  renderOverview();
+  renderCurrentLocationTabs();
+  renderAllLocations();
+  renderSeedJson();
+}
+
+// ── WATCH DELIVERY ENABLED (live) ──
+function watchDeliveryEnabled(){
+  const path = appState.currentLocationId
+    ? `locations/${appState.currentLocationId}/delivery/enabled`
+    : 'locations';
+  onValue(dbRef(path), ()=>{ renderKillSwitch(); });
+}
+
+// ── TAB SWITCHING ──
+window.switchTab = function(tab){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.add('hidden'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+
+  const paneId = tab === 'locations' ? 'tab-locations-pane' : `tab-${tab}`;
+  const pane = document.getElementById(paneId);
+  if(pane){ pane.classList.remove('hidden'); pane.classList.add('animate-in'); }
+
+  document.querySelector(`[data-tab="${tab}"]`)?.classList.add('active');
+
+  if(tab==='overview') renderOverview();
+  if(tab==='zones') renderZones();
+  if(tab==='hours') renderHours();
+  if(tab==='workplaces') renderWorkplaces();
+  if(tab==='locations') renderAllLocations();
+  if(tab==='setup') renderSeedJson();
+}
+
+// ── OVERVIEW ──
+function renderOverview(){
+  renderKillSwitch();
+  const locs = appState.locations;
+  const locList = appState.currentLocationId
+    ? {[appState.currentLocationId]: locs[appState.currentLocationId]}
+    : locs;
+
+  const stats = document.getElementById('overview-stats');
+  const total = Object.keys(locs).length;
+  const active = Object.values(locs).filter(l=>l.delivery?.enabled!==false).length;
+  const paused = total - active;
+  stats.innerHTML = `
+    <div class="card">
+      <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">Total Bars</div>
+      <div style="font-family:var(--font-head);font-size:32px;font-weight:800">${total}</div>
+    </div>
+    <div class="card">
+      <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">Delivery Active</div>
+      <div style="font-family:var(--font-head);font-size:32px;font-weight:800;color:var(--accent)">${active}</div>
+    </div>
+    <div class="card">
+      <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">Paused</div>
+      <div style="font-family:var(--font-head);font-size:32px;font-weight:800;color:var(--red)">${paused}</div>
+    </div>
+  `;
+
+  const list = document.getElementById('overview-locations-list');
+  list.innerHTML = '';
+  if(!Object.keys(locList).length){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📍</div><div class="empty-title">No bars yet</div><div class="empty-sub">Go to the Bars tab to add your first bar</div></div>`;
+    return;
+  }
+  Object.entries(locList).forEach(([id,loc])=>{
+    if(!loc) return;
+    const enabled = loc.delivery?.enabled !== false;
+    const mode = loc.delivery?.mode || 'workplace';
+    const wpCount = Object.keys(loc.delivery?.workplaces||{}).length;
+    const slotCount = Object.keys(loc.delivery?.timeSlots||{}).length;
+    const card = document.createElement('div');
+    card.className='location-card';
+    card.innerHTML=`
+      <div style="width:10px;height:10px;border-radius:50%;background:${enabled?'var(--accent)':'var(--red)'};box-shadow:0 0 8px ${enabled?'var(--accent)':'var(--red)'};flex-shrink:0"></div>
+      <div class="location-card-info">
+        <div class="location-card-name">${loc.name}</div>
+        <div class="location-card-meta">
+          <span class="tag ${enabled?'tag-green':'tag-red'}">${enabled?'Delivery On':'Paused'}</span>
+          <span class="tag tag-blue">${mode==='radius'?`📍 ${loc.delivery?.radiusMiles||5}mi radius`:`🏢 ${wpCount} workplace${wpCount!==1?'s':''}`}</span>
+          <span class="tag tag-amber">⏰ ${slotCount} slot${slotCount!==1?'s':''}</span>
+        </div>
+      </div>
+      <div class="location-card-actions">
+        <button class="btn btn-ghost btn-sm" onclick="selectLocation('${id}')">Edit Settings</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function renderKillSwitch(){
+  const container = document.getElementById('kill-switch-container');
+  if(!container) return;
+  const locId = appState.currentLocationId;
+  if(!locId){
+    // Master — show global summary
+    const locs = appState.locations;
+    const allEnabled = Object.values(locs).every(l=>l.delivery?.enabled!==false);
+    container.innerHTML = `
+      <div class="kill-switch-card ${allEnabled?'inactive':'active'}" style="margin-bottom:24px">
+        <div class="kill-switch-inner">
+          <div class="kill-switch-info">
+            <div class="kill-icon ${allEnabled?'on':'off'}">${allEnabled?'✅':'🚫'}</div>
+            <div>
+              <div class="kill-label">${allEnabled?'All Locations Delivering':'Some Locations Paused'}</div>
+              <div class="kill-sub">Select a location to manage its kill switch individually</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+  const loc = appState.locations[locId];
+  if(!loc) return;
+  const enabled = loc.delivery?.enabled !== false;
+  container.innerHTML = `
+    <div class="kill-switch-card ${enabled?'inactive':'active'}" style="margin-bottom:24px">
+      <div class="kill-switch-inner">
+        <div class="kill-switch-info">
+          <div class="kill-icon ${enabled?'on':'off'}">${enabled?'✅':'🚫'}</div>
+          <div>
+            <div class="kill-label">${enabled?'Delivery is Active':'Delivery Paused'}</div>
+            <div class="kill-sub">${loc.name} — ${enabled?'Customers can place delivery orders':'All delivery ordering is blocked'}</div>
+          </div>
+        </div>
+        <button class="kill-btn ${enabled?'pause':'resume'}" onclick="toggleDelivery('${locId}',${!enabled})">
+          ${enabled?'⏸ Pause Delivery':'▶ Resume Delivery'}
+        </button>
+      </div>
+    </div>`;
+}
+
+window.toggleDelivery = async function(locId, val){
+  await update(dbRef(`locations/${locId}/delivery`), { enabled: val });
+  appState.locations[locId] = appState.locations[locId] || {};
+  appState.locations[locId].delivery = appState.locations[locId].delivery || {};
+  appState.locations[locId].delivery.enabled = val;
+  toast(val ? 'Delivery resumed' : 'Delivery paused', val ? 'success' : 'error');
+  renderKillSwitch();
+  renderOverview();
+}
+
+// ── SELECT LOCATION (from overview) ──
+window.selectLocation = function(id){
+  appState.currentLocationId = id;
+  appState.currentLocationName = appState.locations[id]?.name || id;
+  document.getElementById('active-location-name').textContent = appState.currentLocationName;
+  switchTab('zones');
+}
+
+// ── LOCATION SWITCHER MODAL ──
+window.showLocationSwitcher = function(){
+  const list = document.getElementById('switcher-list');
+  list.innerHTML = '';
+  if(appState.isMaster){
+    const allBtn = document.createElement('button');
+    allBtn.className = 'btn btn-ghost' + (appState.currentLocationId===null?' btn-accent-outline':'');
+    allBtn.style.width='100%';allBtn.style.justifyContent='flex-start';allBtn.style.gap='10px';
+    allBtn.innerHTML='<span class="dot dot-green"></span> All Bars (Master)';
+    allBtn.onclick=()=>{ appState.currentLocationId=null; appState.currentLocationName='All Bars'; document.getElementById('active-location-name').textContent='All Bars'; closeModal('modal-switcher'); renderOverview(); };
+    list.appendChild(allBtn);
+  }
+  Object.entries(appState.locations).forEach(([id,loc])=>{
+    if(!loc) return;
+    const enabled = loc.delivery?.enabled!==false;
+    const btn = document.createElement('button');
+    btn.className='btn btn-ghost'+(appState.currentLocationId===id?' btn-accent-outline':'');
+    btn.style.width='100%';btn.style.justifyContent='flex-start';btn.style.gap='10px';
+    btn.innerHTML=`<span class="dot ${enabled?'dot-green':'dot-red'}"></span> ${loc.name}`;
+    btn.onclick=()=>{ appState.currentLocationId=id; appState.currentLocationName=loc.name; document.getElementById('active-location-name').textContent=loc.name; closeModal('modal-switcher'); renderCurrentLocationTabs(); switchTab('overview'); };
+    list.appendChild(btn);
+  });
+  showModal('modal-switcher');
+}
+
+// ── ZONES ──
+function renderZones(){
+  const locId = appState.currentLocationId;
+  if(!locId){
+    document.getElementById('zones-location-label').textContent = 'Select a bar to configure zones';
+    // show picker inside zones card area
+    const zoneCard = document.querySelector('#tab-zones .card');
+    if(zoneCard) zoneCard.innerHTML = renderLocationPicker('zones');
+    return;
+  }
+  const loc = appState.locations[locId];
+  if(!loc) return;
+  document.getElementById('zones-location-label').textContent = `Zone settings for: ${loc.name}`;
+  const d = loc.delivery || {};
+  setZoneMode(d.mode || 'workplace');
+  if(d.radiusMiles) document.getElementById('radius-miles').value = d.radiusMiles;
+  const feeEnabled = !!d.feeEnabled;
+  document.getElementById('fee-enabled').checked = feeEnabled;
+  if(d.fee) document.getElementById('fee-amount').value = d.fee;
+  document.getElementById('fee-input-row').classList.toggle('hidden', !feeEnabled);
+}
+
+window.setZoneMode = function(mode){
+  document.getElementById('zone-opt-workplace').classList.toggle('selected', mode==='workplace');
+  document.getElementById('zone-opt-radius').classList.toggle('selected', mode==='radius');
+  document.getElementById('radius-settings').classList.toggle('hidden', mode!=='radius');
+  window._zoneMode = mode;
+}
+
+window.toggleFeeInput = function(){
+  const checked = document.getElementById('fee-enabled').checked;
+  document.getElementById('fee-input-row').classList.toggle('hidden', !checked);
+}
+
+window.saveZones = async function(){
+  const locId = appState.currentLocationId;
+  if(!locId){ toast('Select a bar first','error'); return; }
+  const mode = window._zoneMode || 'workplace';
+  const updates = {
+    [`locations/${locId}/delivery/mode`]: mode,
+    [`locations/${locId}/delivery/feeEnabled`]: document.getElementById('fee-enabled').checked,
+    [`locations/${locId}/delivery/fee`]: parseFloat(document.getElementById('fee-amount').value)||0,
+  };
+  if(mode==='radius'){
+    updates[`locations/${locId}/delivery/radiusMiles`] = parseFloat(document.getElementById('radius-miles').value)||5;
+  }
+  await update(dbRef('/'), updates);
+  // update local state
+  appState.locations[locId].delivery = appState.locations[locId].delivery||{};
+  Object.assign(appState.locations[locId].delivery, { mode, feeEnabled: document.getElementById('fee-enabled').checked, fee: parseFloat(document.getElementById('fee-amount').value)||0 });
+  toast('Zone settings saved');
+}
+
+// ── HOURS ──
+const DAYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+
+function renderHours(){
+  const locId = appState.currentLocationId;
+  if(!locId){
+    document.getElementById('hours-location-label').textContent='Select a bar to edit hours';
+    document.getElementById('hours-grid').innerHTML = renderLocationPicker('hours');
+    return;
+  }
+  const loc = appState.locations[locId];
+  document.getElementById('hours-location-label').textContent = `Hours & slots for: ${loc.name}`;
+  const hours = loc.delivery?.hours || {};
+
+  const grid = document.getElementById('hours-grid');
+  grid.innerHTML = '';
+  DAYS.forEach(day=>{
+    const h = hours[day] || {};
+    const closed = h.closed === true;
+    const div = document.createElement('div');
+    div.className = 'day-row';
+    div.innerHTML = `
+      <div class="day-name">${day}</div>
+      <div class="time-inputs" id="time-row-${day}" ${closed?'style="opacity:0.3;pointer-events:none"':''}>
+        <input type="time" class="field-input" id="open-${day}" value="${h.open||'10:00'}">
+        <span class="time-sep">to</span>
+        <input type="time" class="field-input" id="close-${day}" value="${h.close||'14:00'}">
+      </div>
+      <div class="day-closed">
+        <input type="checkbox" id="closed-${day}" ${closed?'checked':''} onchange="toggleDayClosed('${day}')">
+        <label for="closed-${day}">Closed this day</label>
+      </div>`;
+    grid.appendChild(div);
+  });
+
+  renderSlots();
+}
+
+window.toggleDayClosed = function(day){
+  const closed = document.getElementById(`closed-${day}`).checked;
+  const row = document.getElementById(`time-row-${day}`);
+  row.style.opacity = closed ? '0.3' : '1';
+  row.style.pointerEvents = closed ? 'none' : '';
+}
+
+window.saveHours = async function(){
+  const locId = appState.currentLocationId;
+  if(!locId){ toast('Select a bar first','error'); return; }
+  const updates = {};
+  DAYS.forEach(day=>{
+    const closed = document.getElementById(`closed-${day}`)?.checked;
+    updates[`locations/${locId}/delivery/hours/${day}`] = {
+      open: document.getElementById(`open-${day}`)?.value || '10:00',
+      close: document.getElementById(`close-${day}`)?.value || '14:00',
+      closed: !!closed,
+    };
+  });
+  await update(dbRef('/'), updates);
+  appState.locations[locId].delivery = appState.locations[locId].delivery||{};
+  appState.locations[locId].delivery.hours = {};
+  DAYS.forEach(d=>{ appState.locations[locId].delivery.hours[d] = updates[`locations/${locId}/delivery/hours/${d}`]; });
+  toast('Hours saved');
+}
+
+// ── TIME SLOTS ──
+function renderSlots(){
+  const locId = appState.currentLocationId;
+  if(!locId) return;
+  const slots = appState.locations[locId]?.delivery?.timeSlots || {};
+  const list = document.getElementById('slots-list');
+  list.innerHTML = '';
+  const sorted = Object.entries(slots).sort((a,b)=>a[1].time.localeCompare(b[1].time));
+  if(!sorted.length){
+    list.innerHTML=`<div class="empty" style="padding:24px"><div class="empty-sub">No time slots yet. Add your first slot above.</div></div>`;
+    return;
+  }
+  sorted.forEach(([id,slot])=>{
+    const row = document.createElement('div');
+    row.className='slot-row';
+    row.innerHTML=`
+      <div class="slot-time">${fmtTime(slot.time)}</div>
+      <div class="slot-cap">Max orders: <input type="number" value="${slot.capacity||10}" min="1" max="200" onchange="updateSlotCap('${id}',this.value)"> orders</div>
+      <button class="btn btn-danger btn-icon btn-sm" onclick="deleteSlot('${id}')">✕</button>`;
+    list.appendChild(row);
+  });
+}
+
+window.openAddSlotModal = function(){ document.getElementById('slot-time').value=''; document.getElementById('slot-capacity').value='10'; showModal('modal-slot'); }
+
+window.saveSlot = async function(){
+  const locId = appState.currentLocationId;
+  if(!locId){ toast('Select a bar first','error'); return; }
+  const time = document.getElementById('slot-time').value;
+  const cap = parseInt(document.getElementById('slot-capacity').value)||10;
+  if(!time){ toast('Please select a time','error'); return; }
+  const id = 'slot_'+Date.now();
+  await set(dbRef(`locations/${locId}/delivery/timeSlots/${id}`), { time, capacity:cap, booked:0 });
+  appState.locations[locId].delivery = appState.locations[locId].delivery||{};
+  appState.locations[locId].delivery.timeSlots = appState.locations[locId].delivery.timeSlots||{};
+  appState.locations[locId].delivery.timeSlots[id] = { time, capacity:cap, booked:0 };
+  closeModal('modal-slot'); renderSlots(); toast('Time slot added');
+}
+
+window.updateSlotCap = async function(id, val){
+  const locId = appState.currentLocationId;
+  await update(dbRef(`locations/${locId}/delivery/timeSlots/${id}`), { capacity: parseInt(val)||10 });
+  toast('Capacity updated');
+}
+
+window.deleteSlot = async function(id){
+  const locId = appState.currentLocationId;
+  await remove(dbRef(`locations/${locId}/delivery/timeSlots/${id}`));
+  delete appState.locations[locId].delivery.timeSlots[id];
+  renderSlots(); toast('Slot removed');
+}
+
+// ── WORKPLACES ──
+
+function renderLocationPicker(tab){
+  const locs = appState.locations;
+  const keys = Object.keys(locs);
+  if(!keys.length){
+    return `<div class="empty"><div class="empty-icon">📍</div><div class="empty-title">No bars yet</div><div class="empty-sub">Add a bar in the Bars tab first, then come back here.</div></div>`;
+  }
+  const btns = keys.map(id => {
+    const loc = locs[id];
+    if(!loc) return '';
+    const enabled = loc.delivery?.enabled !== false;
+    return `<button class="btn btn-ghost" style="justify-content:flex-start;gap:10px;width:100%" onclick="selectLocationForTab('${id}','${tab}')">
+      <span class="dot ${enabled?'dot-green':'dot-red'}"></span> ${loc.name}
+    </button>`;
+  }).join('');
+  return `<div style="padding:20px 0">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:14px;text-transform:uppercase;letter-spacing:0.08em">Choose a bar to continue</div>
+    <div style="display:flex;flex-direction:column;gap:8px">${btns}</div>
+  </div>`;
+}
+
+window.selectLocationForTab = function(id, tab){
+  appState.currentLocationId = id;
+  appState.currentLocationName = appState.locations[id]?.name || id;
+  document.getElementById('active-location-name').textContent = appState.currentLocationName;
+  switchTab(tab);
+}
+function renderWorkplaces(){
+  const locId = appState.currentLocationId;
+  const label = document.getElementById('workplaces-location-label');
+  const list = document.getElementById('workplace-list');
+  if(!locId){
+    label.textContent='Select a bar to manage workplaces';
+    list.innerHTML = renderLocationPicker('workplaces');
+    return;
+  }
+  const loc = appState.locations[locId];
+  label.textContent = `Approved workplaces for: ${loc.name}`;
+  renderWorkplaceList(loc.delivery?.workplaces||{});
+}
+
+function renderWorkplaceList(workplaces){
+  const list = document.getElementById('workplace-list');
+  list.innerHTML='';
+  const entries = Object.entries(workplaces);
+  if(!entries.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">🏢</div><div class="empty-title">No workplaces yet</div><div class="empty-sub">Add approved organizations your driver delivers to</div></div>`;
+    return;
+  }
+  entries.forEach(([id,wp])=>{
+    const card = document.createElement('div');
+    card.className='workplace-card';
+    card.innerHTML=`
+      <div class="workplace-header">
+        <div>
+          <div class="workplace-name">${wp.name}</div>
+          <div class="workplace-addr">${wp.address||'No address listed'}</div>
+          ${wp.notes?`<div class="workplace-notes">🚗 ${wp.notes}</div>`:''}
+          ${wp.contact?`<div style="font-size:12px;color:var(--text2);margin-top:5px">Contact: ${wp.contact}</div>`:''}
+        </div>
+        <div class="workplace-actions">
+          <button class="btn btn-ghost btn-sm" onclick="editWorkplace('${id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteWorkplace('${id}')">Remove</button>
+        </div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+window.openAddWorkplaceModal = function(){
+  if(!appState.currentLocationId){ renderWorkplaces(); return; }
+  appState.editingWorkplaceId = null;
+  document.getElementById('modal-workplace-title').textContent='Add Workplace';
+  ['wp-name','wp-address','wp-notes','wp-contact'].forEach(id=>{ document.getElementById(id).value=''; });
+  showModal('modal-workplace');
+}
+
+window.editWorkplace = function(id){
+  const wp = appState.locations[appState.currentLocationId]?.delivery?.workplaces?.[id];
+  if(!wp) return;
+  appState.editingWorkplaceId = id;
+  document.getElementById('modal-workplace-title').textContent='Edit Workplace';
+  document.getElementById('wp-name').value = wp.name||'';
+  document.getElementById('wp-address').value = wp.address||'';
+  document.getElementById('wp-notes').value = wp.notes||'';
+  document.getElementById('wp-contact').value = wp.contact||'';
+  showModal('modal-workplace');
+}
+
+window.saveWorkplace = async function(){
+  const locId = appState.currentLocationId;
+  if(!locId){ toast('Select a bar first','error'); return; }
+  const name = document.getElementById('wp-name').value.trim();
+  if(!name){ toast('Workplace name is required','error'); return; }
+  const data = {
+    name,
+    address: document.getElementById('wp-address').value.trim(),
+    notes: document.getElementById('wp-notes').value.trim(),
+    contact: document.getElementById('wp-contact').value.trim(),
+  };
+  const id = appState.editingWorkplaceId || 'wp_'+Date.now();
+  await set(dbRef(`locations/${locId}/delivery/workplaces/${id}`), data);
+  appState.locations[locId].delivery = appState.locations[locId].delivery||{};
+  appState.locations[locId].delivery.workplaces = appState.locations[locId].delivery.workplaces||{};
+  appState.locations[locId].delivery.workplaces[id] = data;
+  closeModal('modal-workplace'); renderWorkplaces(); toast(appState.editingWorkplaceId?'Workplace updated':'Workplace added');
+  appState.editingWorkplaceId = null;
+}
+
+window.deleteWorkplace = async function(id){
+  if(!confirm('Remove this workplace?')) return;
+  const locId = appState.currentLocationId;
+  await remove(dbRef(`locations/${locId}/delivery/workplaces/${id}`));
+  delete appState.locations[locId].delivery.workplaces[id];
+  renderWorkplaces(); toast('Workplace removed');
+}
+
+// ── LOCATIONS ──
+function renderAllLocations(){
+  const list = document.getElementById('all-locations-list');
+  if(!list) return;
+  list.innerHTML='';
+  const locs = appState.locations;
+  if(!Object.keys(locs).length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">📍</div><div class="empty-title">No locations yet</div><div class="empty-sub">Add your first bar to get started</div></div>`;
+    return;
+  }
+  Object.entries(locs).forEach(([id,loc])=>{
+    if(!loc) return;
+    const enabled = loc.delivery?.enabled!==false;
+    const card = document.createElement('div');
+    card.className='location-card';
+    card.innerHTML=`
+      <div style="width:10px;height:10px;border-radius:50%;background:${enabled?'var(--accent)':'var(--red)'};flex-shrink:0"></div>
+      <div class="location-card-info">
+        <div class="location-card-name">${loc.name}</div>
+        <div class="location-card-meta">
+          <span class="tag tag-blue">${loc.address||'No address'}</span>
+          <span class="tag ${enabled?'tag-green':'tag-red'}">${enabled?'Active':'Paused'}</span>
+          ${loc.passcode?`<span class="tag tag-amber">Code: ${loc.passcode}</span>`:''}
+        </div>
+      </div>
+      <div class="location-card-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editLocation('${id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteLocation('${id}')">Delete</button>
+      </div>`;
+    list.appendChild(card);
+  });
+  // Also refresh login dropdown
+  const sel = document.getElementById('login-location-select');
+  sel.innerHTML='<option value="">— Master Access —</option>';
+  Object.entries(locs).forEach(([id,loc])=>{
+    const opt=document.createElement('option'); opt.value=id; opt.textContent=loc.name; sel.appendChild(opt);
+  });
+}
+
+window.openAddLocationModal = function(){
+  appState.editingLocationId=null;
+  document.getElementById('modal-location-title').textContent='Add Bar';
+  ['loc-name','loc-id','loc-address','loc-passcode','loc-ghl-id'].forEach(i=>{ document.getElementById(i).value=''; });
+  document.getElementById('loc-id').disabled=false;
+  showModal('modal-location');
+}
+
+window.editLocation = function(id){
+  const loc = appState.locations[id];
+  if(!loc) return;
+  appState.editingLocationId=id;
+  document.getElementById('modal-location-title').textContent='Edit Bar';
+  document.getElementById('loc-name').value=loc.name||'';
+  document.getElementById('loc-id').value=id;
+  document.getElementById('loc-id').disabled=true;
+  document.getElementById('loc-address').value=loc.address||'';
+  document.getElementById('loc-passcode').value=loc.passcode||'';
+  document.getElementById('loc-ghl-id').value=loc.ghlId||'';
+  showModal('modal-location');
+}
+
+window.saveLocation = async function(){
+  const name=document.getElementById('loc-name').value.trim();
+  const rawId=document.getElementById('loc-id').value.trim();
+  const address=document.getElementById('loc-address').value.trim();
+  const passcode=document.getElementById('loc-passcode').value.trim();
+  const ghlId=document.getElementById('loc-ghl-id').value.trim();
+  if(!name||!rawId){ toast('Name and ID are required','error'); return; }
+  const id=appState.editingLocationId||slugify(rawId);
+  const existing = appState.locations[id];
+  const data={
+    name, address, passcode, ghlId,
+    delivery: existing?.delivery || { enabled:true, mode:'workplace', feeEnabled:false, fee:0 }
+  };
+  await set(dbRef(`locations/${id}`), data);
+  appState.locations[id]=data;
+  closeModal('modal-location'); renderAllLocations(); renderOverview();
+  toast(appState.editingLocationId?'Bar updated':'Bar added');
+  appState.editingLocationId=null;
+}
+
+window.deleteLocation = async function(id){
+  if(!confirm(`Delete bar "${appState.locations[id]?.name}"? This cannot be undone.`)) return;
+  await remove(dbRef(`locations/${id}`));
+  delete appState.locations[id];
+  renderAllLocations(); renderOverview(); toast('Bar deleted','error');
+}
+
+// ── CURRENT LOCATION TABS ──
+function renderCurrentLocationTabs(){
+  renderZones();
+  renderHours();
+  renderWorkplaces();
+}
+
+function showNoLocationMessage(labelId){
+  const el = document.getElementById(labelId);
+  if(el) el.textContent='Select a bar from the Overview tab or the bar switcher above';
+}
+
+// ── SEED JSON ──
+function renderSeedJson(){
+  const seed = {
+    locations: {
+      "example-bar": {
+        name: "Example Bar",
+        address: "123 Main Street, City, ST 00000",
+        passcode: "1234",
+        ghlId: "",
+        delivery: {
+          enabled: true,
+          mode: "workplace",
+          feeEnabled: false,
+          fee: 0,
+          radiusMiles: 5,
+          hours: {
+            monday:    { open:"10:00", close:"14:00", closed:false },
+            tuesday:   { open:"10:00", close:"14:00", closed:false },
+            wednesday: { open:"10:00", close:"14:00", closed:false },
+            thursday:  { open:"10:00", close:"14:00", closed:false },
+            friday:    { open:"10:00", close:"14:00", closed:false },
+            saturday:  { open:"10:00", close:"13:00", closed:false },
+            sunday:    { open:"10:00", close:"13:00", closed:true  }
+          },
+          timeSlots: {
+            "slot_1": { time:"11:00", capacity:10, booked:0 },
+            "slot_2": { time:"11:30", capacity:10, booked:0 },
+            "slot_3": { time:"12:00", capacity:12, booked:0 },
+            "slot_4": { time:"12:30", capacity:12, booked:0 },
+            "slot_5": { time:"13:00", capacity:8,  booked:0 }
+          },
+          workplaces: {
+            "wp_1": { name:"City Hall", address:"1 City Plaza", notes:"Use side entrance", contact:"" },
+            "wp_2": { name:"County Courthouse", address:"200 Court Ave", notes:"", contact:"" }
+          }
+        }
+      }
+    },
+    orders: {},
+    groupOrders: {}
+  };
+  const block = document.getElementById('seed-json-block');
+  if(block) block.textContent = JSON.stringify(seed, null, 2);
+}
+
+window.copySeedJson = function(){
+  const text = document.getElementById('seed-json-block').textContent;
+  navigator.clipboard.writeText(text).then(()=>toast('Seed JSON copied to clipboard'));
+}
+
+// ── INIT ──
+document.getElementById('login-org-name').textContent = CONFIG.orgName + ' — Admin';
+document.title = CONFIG.orgName + ' — Delivery Admin';
+loadLocationsForLogin();
+
+// Enter key on login
+document.getElementById('login-passcode').addEventListener('keydown', e=>{ if(e.key==='Enter') handleLogin(); });
+
+// Auto-generate location ID from name
+document.getElementById('loc-name').addEventListener('input', e=>{
+  const idField = document.getElementById('loc-id');
+  if(!idField.disabled) idField.value = slugify(e.target.value);
+});
+
+</script>
+</body>
+</html>
